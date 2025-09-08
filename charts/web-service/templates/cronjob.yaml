@@ -1,0 +1,64 @@
+{{- if and .Values.cronjobs.enabled .Values.cronjobs.items }}
+{{- range $i, $job := .Values.cronjobs.items }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "web-service.fullname" $ }}-{{ $job.name }}
+  labels:
+    {{- include "web-service.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  schedule: "{{ $job.schedule }}"
+  {{- if $job.timeZone }}
+  timeZone: "{{ $job.timeZone }}"
+  {{- end }}
+  {{- if $job.concurrencyPolicy }}
+  concurrencyPolicy: {{ $job.concurrencyPolicy }}
+  {{- end }}
+  {{- if $job.startingDeadlineSeconds }}
+  startingDeadlineSeconds: {{ $job.startingDeadlineSeconds }}
+  {{- end }}
+  {{- if $job.successfulJobsHistoryLimit }}
+  successfulJobsHistoryLimit: {{ $job.successfulJobsHistoryLimit }}
+  {{- end }}
+  {{- if $job.failedJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ $job.failedJobsHistoryLimit }}
+  {{- end }}
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            {{- include "web-service.selectorLabels" $ | nindent 12 }}
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: {{ include "web-service.name" $ }}-{{ $job.name }}
+              image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+              imagePullPolicy: {{ $.Values.image.pullPolicy }}
+              {{- if $job.command }}
+              command:
+                {{- toYaml $job.command | nindent 16 }}
+              {{- end }}
+              {{- if $job.args }}
+              args:
+                {{- toYaml $job.args | nindent 16 }}
+              {{- end }}
+              envFrom:
+                - configMapRef:
+                    name: platform-config
+              {{- $sname := include "web-service.secretName" $ -}}
+              {{- if $sname }}
+                - secretRef:
+                    name: {{ $sname }}
+              {{- end }}
+              resources:
+                {{- if $job.resources }}
+                {{- toYaml $job.resources | nindent 16 }}
+                {{- else }}
+                {{- toYaml $.Values.resources | nindent 16 }}
+                {{- end }}
+---
+{{- end }}
+{{- end }}

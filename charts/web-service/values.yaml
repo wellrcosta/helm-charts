@@ -1,0 +1,80 @@
+# Identidade da imagem
+image:
+  repository: nginx
+  tag: "alpine"
+  pullPolicy: IfNotPresent
+
+# Réplicas
+replicaCount: 1
+
+containerPort: 80
+
+# Probes HTTP (ajuste path/tempos conforme sua app)
+probes:
+  enabled: true
+  path: /health
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+
+# Service
+service:
+  type: ClusterIP
+  port: null # se null, usa .Values.containerPort
+
+# Ingress (Traefik + nip.io)
+ingress:
+  enabled: true
+  className: traefik
+  annotations: {}
+  tls: []  # LAN (sem TLS);
+# Host final: {{ .Release.Name }}.{{ .Values.global.ingressBase }}
+
+# Variáveis extras (além do envFrom de ConfigMap/Secret)
+extraEnv: []   # ex.: - name: FEATURE_FLAG  value: "on"
+
+secret:
+  enabled: false
+  name: ""          # se enabled=true e vazio -> usa "<release>-secrets"; se enabled=false e nome preenchido -> usa esse Secret externo
+  data: {}          # ex.: DATABASE_URL: "<valor_em_base64>", JWT_SECRET: "<base64>"
+
+# CronJobs por projeto (cada app liga os seus)
+cronjobs:
+  enabled: false
+  items: []
+  # - name: cleanup
+  #   schedule: "0 3 * * *"
+  #   timeZone: "America/Sao_Paulo"
+  #   command: ["node","scripts/cleanup.js"]
+  #   args: []
+  #   concurrencyPolicy: Forbid
+  #   startingDeadlineSeconds: 0
+  #   successfulJobsHistoryLimit: 1
+  #   failedJobsHistoryLimit: 3
+  #   resources:
+  #     requests:
+  #       cpu: "50m"
+  #       memory: "64Mi"
+  #     limits:
+  #       cpu: "200m"
+  #       memory: "256Mi"
+
+# Recursos do container principal
+resources:
+  requests:
+    cpu: "100m"
+    memory: "128Mi"
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+
+# Pod extras (opcionais)
+nodeSelector: {}
+tolerations: []
+affinity: {}
+podAnnotations: {}
+
+# Global (Ingress base para nip.io)
+global:
+  ingressBase: ""

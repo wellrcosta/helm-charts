@@ -1,0 +1,7 @@
+# Helm ignore
+.git/
+.github/
+.idea/
+.vscode/
+*.swp
+*.tmp
