@@ -6,27 +6,30 @@ metadata:
   labels:
     {{- include "web-service.labels" . | nindent 4 }}
   annotations:
-    argocd.argoproj.io/sync-wave: "1"
-    {{- with .Values.ingress.annotations }}
-    {{- toYaml . | nindent 4 }}
-    {{- end }}
+    kubernetes.io/ingress.class: {{ .Values.ingress.className | default "traefik" }}
 spec:
-  {{- if .Values.ingress.className }}
-  ingressClassName: {{ .Values.ingress.className }}
-  {{- end }}
   rules:
-    - host: "{{ include "web-service.fullname" . }}.{{ .Values.global.ingressBase }}"
+    {{- if eq .Values.exposeMode "external" }}
+    - host: "{{ .Values.global.externalBase }}"
       http:
         paths:
-          - path: /
+          - path: "/{{ .Release.Name }}"
             pathType: Prefix
             backend:
               service:
                 name: {{ include "web-service.fullname" . }}
                 port:
-                  number: {{ include "web-service.servicePort" . }}
-  {{- with .Values.ingress.tls }}
-  tls:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+                  number: {{ .Values.service.port }}
+    {{- else }}
+    - host: "{{ .Release.Name }}.{{ .Values.global.ingressBase }}"
+      http:
+        paths:
+          - path: "/"
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "web-service.fullname" . }}
+                port:
+                  number: {{ .Values.service.port }}
+    {{- end }}
 {{- end }}
